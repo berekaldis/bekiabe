@@ -1,8 +1,10 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/bekiabkd/public_html/
-    - /bin/mkdir -p $DEPLOYPATH
-    - /bin/cp -R app bootstrap config database public resources routes tests $DEPLOYPATH
-    - /bin/cp artisan composer.json composer.lock package.json vite.config.js .env.example .htaccess $DEPLOYPATH
-    - /bin/cp public/.htaccess $DEPLOYPATH/public/.htaccess
+    - export DEPLOYPATH=${HOME}/public_html/
+    - /bin/mkdir -p ${DEPLOYPATH} ${DEPLOYPATH}public ${DEPLOYPATH}storage/framework/sessions ${DEPLOYPATH}storage/framework/views ${DEPLOYPATH}storage/framework/cache/data ${DEPLOYPATH}storage/logs ${DEPLOYPATH}bootstrap/cache
+    - /bin/cp -R app bootstrap config database public resources routes tests ${DEPLOYPATH}
+    - /bin/cp artisan composer.json composer.lock package.json vite.config.js .env.example .htaccess ${DEPLOYPATH}
+    - /bin/cp public/.htaccess ${DEPLOYPATH}public/.htaccess
+    - /bin/chmod -R 755 ${DEPLOYPATH}storage ${DEPLOYPATH}bootstrap/cache ${DEPLOYPATH}public
+    - /bin/chmod 644 ${DEPLOYPATH}.htaccess ${DEPLOYPATH}public/.htaccess ${DEPLOYPATH}public/index.php
