@@ -1,0 +1,9 @@
+---
+deployment:
+  tasks:
+    # Adjust DEPLOYPATH if your repository folder sits outside public_html
+    - export DEPLOYPATH=/home/bekiabkd/bekiabe/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R app bootstrap config database public resources routes tests $DEPLOYPATH
+    - /bin/cp artisan composer.json composer.lock package.json vite.config.js .env.example $DEPLOYPATH
+    - /bin/cp public/.htaccess $DEPLOYPATH/public/.htaccess
