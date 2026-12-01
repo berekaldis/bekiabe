@@ -1,0 +1,26 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Allow cPanel AutoSSL / Let's Encrypt validation
+    RewriteRule ^\.well-known/ - [L]
+
+    # Block sensitive dotfiles, config, and Laravel internal directories
+    RewriteRule ^\.(env|git|cpanel|editorconfig|npmrc|htaccess|htpasswd) - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|README\.md|AGENTS\.md|CLAUDE\.md)$ - [F,L,NC]
+
+    # Pass Authorization and XSRF headers
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X_XSRF_TOKEN}]
+
+    # Route root directly to public/index.php
+    RewriteRule ^$ public/index.php [L]
+
+    # Internally map all requests into /public
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
