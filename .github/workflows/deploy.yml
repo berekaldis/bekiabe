@@ -1,0 +1,54 @@
+name: Auto-Deploy to cPanel (bekiabetrading.com)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cpanel-bekiabetrading
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build Assets & Deploy to cPanel
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install NPM dependencies & build Vite assets
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Deploy files to cPanel via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.CPANEL_FTP_SERVER }}
+          username: ${{ secrets.CPANEL_FTP_USERNAME }}
+          password: ${{ secrets.CPANEL_FTP_PASSWORD }}
+          protocol: ${{ vars.CPANEL_FTP_PROTOCOL || 'ftps' }}
+          port: ${{ vars.CPANEL_FTP_PORT || 21 }}
+          server-dir: ${{ vars.CPANEL_FTP_DIR || '/public_html/' }}
+          timeout: 60000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            node_modules/**
+            vendor/**
+            storage/**
+            well-known/**
+            .env
+            .env.*
+            *.zip
+            *.log
