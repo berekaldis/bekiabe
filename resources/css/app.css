@@ -1,0 +1,593 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+@theme {
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Outfit', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body {
+        font-family: var(--font-sans);
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+        font-family: var(--font-display);
+        overflow-wrap: break-word;
+    }
+
+    img, svg {
+        max-width: 100%;
+    }
+}
+
+/* =========================================================
+   BEKIABE TRADING — 2026 HUMANIZED WARM EDITORIAL MOTION
+   ========================================================= */
+
+/* Hero Background Slideshow */
+.hero-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.06);
+    transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 8s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+
+.hero-slide.is-active {
+    opacity: 1;
+    transform: scale(1);
+    z-index: 1;
+}
+
+.hero-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* Interactive Hero Title: "Premium Food Ingredients for Ethiopian Industry" */
+.hero-interactive-title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 0.28em;
+    line-height: 1.07;
+    letter-spacing: -0.03em;
+}
+
+.hero-word {
+    position: relative;
+    display: inline-block;
+    color: #FAF7F0;
+    cursor: default;
+    transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.32s ease,
+        text-shadow 0.35s ease;
+    animation: wordRiseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--word-delay, 0ms);
+}
+
+.hero-word::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.07em;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #F5B841, #5EEAD4);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-word:hover {
+    transform: translateY(-6px) scale(1.03);
+    color: #FDE68A;
+    text-shadow: 0 12px 30px rgba(245, 184, 65, 0.35);
+}
+
+.hero-word:hover::after {
+    transform: scaleX(1);
+}
+
+.hero-word-accent {
+    background: linear-gradient(120deg, #FDE68A 0%, #F59E0B 45%, #86EFAC 92%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation:
+        wordRiseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both,
+        gradientFlow 6s ease-in-out infinite;
+    animation-delay: var(--word-delay, 0ms), 0s;
+}
+
+.hero-word-accent:hover {
+    color: transparent;
+    background-position: right center;
+    transform: translateY(-7px) scale(1.045);
+}
+
+/* Animated Title for "About Bekiabe Trading PLC" */
+.about-animated-title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 0.28em;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+}
+
+.about-word {
+    position: relative;
+    display: inline-block;
+    color: #10241D;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+    animation: wordRiseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--word-delay, 0ms);
+}
+
+.about-word::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.06em;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10241D, #C98A2B);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-word:hover {
+    transform: translateY(-4px);
+    color: #9A6719;
+}
+
+.about-word:hover::after {
+    transform: scaleX(1);
+}
+
+.about-word-accent {
+    background: linear-gradient(120deg, #10241D 0%, #1E5641 48%, #B7791F 95%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation:
+        wordRiseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) both,
+        gradientFlow 6s ease-in-out infinite;
+    animation-delay: var(--word-delay, 0ms), 0s;
+}
+
+@keyframes wordRiseIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+        filter: blur(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+@keyframes gradientFlow {
+    0%, 100% {
+        background-position: 0% 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+/* Bold Animated In-and-Out Motto: "Peaceful Progress, Trusted Quality" */
+.motto-animated-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.7rem 1.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(253, 230, 138, 0.48);
+    background: linear-gradient(135deg, rgba(16, 36, 29, 0.78), rgba(201, 138, 43, 0.24));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.4s ease;
+    animation: mottoInOutBreathe 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.motto-animated-pill::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -130%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 248, 220, 0.38), transparent);
+    transform: skewX(-22deg);
+    animation: mottoShineSweep 4.6s ease-in-out infinite;
+}
+
+.motto-animated-pill:hover {
+    transform: scale(1.06);
+    border-color: rgba(253, 224, 71, 0.9);
+    box-shadow: 0 14px 40px rgba(229, 169, 59, 0.38);
+}
+
+.motto-phrase-a,
+.motto-phrase-b {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.09em;
+    background: linear-gradient(90deg, #FFFFFF 0%, #FDE68A 48%, #A7F3D0 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.motto-phrase-a {
+    animation: mottoWordInOutA 5.4s ease-in-out infinite, gradientFlow 5s linear infinite;
+}
+
+.motto-phrase-b {
+    animation: mottoWordInOutB 5.4s ease-in-out infinite, gradientFlow 5s linear infinite;
+}
+
+.motto-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: #F5B841;
+    animation: mottoDotPulse 2.7s ease-in-out infinite;
+}
+
+@keyframes mottoInOutBreathe {
+    0%, 100% {
+        transform: scale(0.96);
+        opacity: 0.88;
+        box-shadow: 0 0 0 0 rgba(229, 169, 59, 0.12);
+    }
+    50% {
+        transform: scale(1.035);
+        opacity: 1;
+        box-shadow: 0 0 36px 4px rgba(229, 169, 59, 0.34);
+    }
+}
+
+@keyframes mottoWordInOutA {
+    0%, 100% {
+        opacity: 0.6;
+        transform: translateY(2px) scale(0.97);
+        filter: blur(0.4px);
+    }
+    30%, 55% {
+        opacity: 1;
+        transform: translateY(-1px) scale(1.03);
+        filter: blur(0px);
+    }
+}
+
+@keyframes mottoWordInOutB {
+    0%, 35% {
+        opacity: 0.6;
+        transform: translateY(2px) scale(0.97);
+        filter: blur(0.4px);
+    }
+    65%, 88% {
+        opacity: 1;
+        transform: translateY(-1px) scale(1.03);
+        filter: blur(0px);
+    }
+    100% {
+        opacity: 0.6;
+        transform: translateY(2px) scale(0.97);
+        filter: blur(0.4px);
+    }
+}
+
+@keyframes mottoDotPulse {
+    0%, 100% {
+        transform: scale(0.8);
+        opacity: 0.55;
+    }
+    50% {
+        transform: scale(1.35);
+        opacity: 1;
+    }
+}
+
+@keyframes mottoShineSweep {
+    0%, 48% {
+        left: -130%;
+    }
+    100% {
+        left: 165%;
+    }
+}
+
+/* Scroll Reveal */
+.reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Smart card hover lift */
+.smart-card {
+    transition:
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease;
+}
+
+.smart-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 42px -20px rgba(16, 36, 29, 0.18);
+}
+
+/* Circular Infinite Partner Slide */
+.partner-marquee {
+    position: relative;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.partner-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: partnerInfiniteSlide 34s linear infinite;
+    will-change: transform;
+}
+
+.partner-marquee:hover .partner-marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes partnerInfiniteSlide {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+.partner-circle-item img {
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.partner-circle-item:hover img {
+    transform: scale(1.08);
+}
+
+/* =========================================================
+   ADMIN PORTAL — ICT-PORTAL WARM AMBER SHADCN SYSTEM
+   ========================================================= */
+.ict-admin {
+    --ict-bg: #fcfaf7;
+    --ict-sidebar: #f8f5ef;
+    --ict-card: #ffffff;
+    --ict-border: #e6dfd3;
+    --ict-primary: #b45309;
+    --ict-primary-hover: #92400e;
+    --ict-accent: rgba(180, 83, 9, 0.1);
+    --ict-text: #2c2017;
+    --ict-muted: #786a5e;
+}
+
+.dark .ict-admin {
+    --ict-bg: #171310;
+    --ict-sidebar: #1d1814;
+    --ict-card: #221c17;
+    --ict-border: #382e26;
+    --ict-primary: #d97706;
+    --ict-primary-hover: #f59e0b;
+    --ict-accent: rgba(217, 119, 6, 0.16);
+    --ict-text: #faf7f2;
+    --ict-muted: #b0a396;
+}
+
+.cs-card {
+    background-color: var(--ict-card, #ffffff);
+    border: 1px solid var(--ict-border, #e6dfd3);
+    border-radius: 0.75rem;
+    color: var(--ict-text, #2c2017);
+}
+
+.cs-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    background-color: var(--ict-primary, #b45309);
+    color: #fcfaf7;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.cs-btn-primary:hover {
+    background-color: var(--ict-primary-hover, #92400e);
+}
+
+.cs-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    background-color: var(--ict-card, #ffffff);
+    color: var(--ict-text, #2c2017);
+    border: 1px solid var(--ict-border, #e6dfd3);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    transition: background-color 0.15s ease;
+}
+
+.cs-btn-secondary:hover {
+    background-color: var(--ict-accent, rgba(180, 83, 9, 0.08));
+}
+
+.cs-input {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--ict-border, #e6dfd3);
+    background-color: var(--ict-card, #ffffff);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--ict-text, #2c2017);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cs-input:focus {
+    border-color: var(--ict-primary, #b45309);
+    box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.16);
+}
+
+/* Desktop Sidebar Collapsed Rail State */
+@media (min-width: 1024px) {
+    body.sidebar-collapsed #admin-sidebar {
+        width: 4.5rem;
+    }
+
+    body.sidebar-collapsed #admin-sidebar .sidebar-label,
+    body.sidebar-collapsed #admin-sidebar .sidebar-section-header,
+    body.sidebar-collapsed #admin-sidebar .sidebar-chevron,
+    body.sidebar-collapsed #admin-sidebar .sidebar-user-meta {
+        display: none;
+    }
+
+    body.sidebar-collapsed #admin-sidebar .sidebar-brand-link {
+        justify-content: center;
+    }
+
+    body.sidebar-collapsed #admin-sidebar .sidebar-nav-link {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    body.sidebar-collapsed #admin-sidebar .sidebar-sublist {
+        margin-left: 0;
+        padding-left: 0;
+        border-left-width: 0;
+    }
+
+    body.sidebar-collapsed #admin-sidebar .sidebar-user-box {
+        justify-content: center;
+        padding: 0.5rem;
+    }
+}
+
+/* ICT-Portal Overview Flying Dove Animation */
+@keyframes doveSoarFlight {
+    0% {
+        transform: translate3d(-10px, 6px, 0) rotate(-3deg);
+    }
+    25% {
+        transform: translate3d(6px, -12px, 0) rotate(2deg);
+    }
+    50% {
+        transform: translate3d(14px, -4px, 0) rotate(4deg);
+    }
+    75% {
+        transform: translate3d(-4px, -14px, 0) rotate(-1deg);
+    }
+    100% {
+        transform: translate3d(-10px, 6px, 0) rotate(-3deg);
+    }
+}
+
+@keyframes doveWingBeat {
+    0%, 100% {
+        transform: scaleY(1) scaleX(1);
+    }
+    45% {
+        transform: scaleY(0.84) scaleX(1.04);
+    }
+    65% {
+        transform: scaleY(1.06) scaleX(0.98);
+    }
+}
+
+@keyframes doveShadowGlide {
+    0%, 100% {
+        transform: scaleX(0.95);
+        opacity: 0.25;
+    }
+    50% {
+        transform: scaleX(0.76);
+        opacity: 0.14;
+    }
+}
+
+.dove-flight-wrap {
+    animation: doveSoarFlight 6.5s ease-in-out infinite;
+    will-change: transform;
+}
+
+.dove-wing-beat {
+    transform-origin: center 65%;
+    animation: doveWingBeat 1.55s ease-in-out infinite;
+    will-change: transform;
+}
+
+.dove-shadow-glide {
+    animation: doveShadowGlide 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-slide,
+    .hero-word,
+    .hero-word-accent,
+    .about-word,
+    .about-word-accent,
+    .motto-animated-pill,
+    .motto-animated-pill::before,
+    .motto-phrase-a,
+    .motto-phrase-b,
+    .motto-dot,
+    .partner-marquee-track,
+    .reveal {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+    }
+}
