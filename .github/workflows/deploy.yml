@@ -38,6 +38,7 @@ jobs:
           password: ${{ secrets.CPANEL_FTP_PASSWORD }}
           protocol: ${{ vars.CPANEL_FTP_PROTOCOL || 'ftps' }}
           port: ${{ vars.CPANEL_FTP_PORT || 21 }}
+          security: loose
           server-dir: ${{ vars.CPANEL_FTP_DIR || '/public_html/' }}
           timeout: 60000
           exclude: |
