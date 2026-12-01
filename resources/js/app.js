@@ -37,11 +37,11 @@ function initStickyNavbar() {
 
     const onScroll = () => {
         if (window.scrollY > 24) {
-            nav.classList.add('shadow-sm', 'bg-white/95', 'border-stone-200/80');
-            nav.classList.remove('bg-white/80', 'border-transparent');
+            nav.classList.add('shadow-md', 'bg-[#F3EFE6]/98');
+            nav.classList.remove('bg-[#F3EFE6]/90');
         } else {
-            nav.classList.remove('shadow-sm', 'bg-white/95', 'border-stone-200/80');
-            nav.classList.add('bg-white/80', 'border-transparent');
+            nav.classList.remove('shadow-md', 'bg-[#F3EFE6]/98');
+            nav.classList.add('bg-[#F3EFE6]/90');
         }
     };
 
@@ -332,6 +332,11 @@ function initInstantFilters() {
 }
 
 function initAdminModals() {
+    const closeAllModals = () => {
+        document.querySelectorAll('[data-modal]').forEach((m) => m.classList.add('hidden'));
+        document.body.classList.remove('overflow-hidden');
+    };
+
     document.querySelectorAll('[data-modal-open]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const target = document.getElementById(btn.dataset.modalOpen);
@@ -349,6 +354,21 @@ function initAdminModals() {
                 document.body.classList.remove('overflow-hidden');
             }
         });
+    });
+
+    document.querySelectorAll('[data-modal]').forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAllModals();
+        }
     });
 }
 

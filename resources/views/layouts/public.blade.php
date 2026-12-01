@@ -35,10 +35,10 @@
     <meta name="twitter:description" content="{{ $metaDesc }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
 
-    <!-- Favicon using Company Logo -->
-    <link rel="icon" type="image/png" href="{{ $logoAsset }}">
-    <link rel="shortcut icon" type="image/png" href="{{ $logoAsset }}">
-    <link rel="apple-touch-icon" href="{{ $logoAsset }}">
+    <!-- Circular Dark-Backed Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/brand/bekiabe-favicon.png') }}?v=2">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/bekiabe-favicon.png') }}?v=2">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -98,7 +98,7 @@
                     @foreach($navLinks as $item)
                         @php $active = request()->routeIs($item['route']); @endphp
                         <a href="{{ route($item['route']) }}"
-                           class="text-sm transition-colors duration-200 {{ $active ? 'text-[#10241D] font-semibold underline decoration-[#C98A2B] decoration-2 underline-offset-8' : 'text-[#525E58] hover:text-[#10241D]' }}">
+                           class="rounded-full px-3.5 py-1.5 text-sm transition-all duration-200 {{ $active ? 'bg-[#10241D] text-[#FAF7F0] font-semibold shadow-xs' : 'text-[#424E49] hover:bg-[#EAE4D7] hover:text-[#10241D]' }}">
                             {{ $item['label'] }}
                         </a>
                     @endforeach

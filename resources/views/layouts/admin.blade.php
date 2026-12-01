@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Admin Portal — Bekiabe Trading PLC')</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/brand/bekiabe-logo.png') }}">
-    <link rel="shortcut icon" type="image/png" href="{{ asset('images/brand/bekiabe-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/brand/bekiabe-favicon.png') }}?v=2">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/bekiabe-favicon.png') }}?v=2">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,7 +102,7 @@
             </div>
 
             <!-- Scrollable Collapsible Sections -->
-            <div class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+            <div class="flex-1 min-h-0 overflow-y-auto px-2.5 py-3 space-y-4">
                 @foreach($sections as $section)
                     @php
                         $sectionHasActive = collect($section['items'])->contains(fn ($it) => request()->routeIs($it['match']));
@@ -139,20 +140,20 @@
             </div>
 
             <!-- User Footer -->
-            <div class="p-2.5 border-t border-[var(--ict-border)] shrink-0">
-                <div class="sidebar-user-box flex items-center justify-between gap-2 rounded-lg bg-[var(--ict-card)] border border-[var(--ict-border)] px-3 py-2">
+            <div class="p-2.5 border-t border-[var(--ict-border)] bg-[var(--ict-sidebar)] shrink-0 mt-auto">
+                <div class="sidebar-user-box flex items-center justify-between gap-2 rounded-lg bg-[var(--ict-card)] border border-[var(--ict-border)] px-2.5 py-2 shadow-2xs">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="h-7 w-7 rounded-full bg-amber-700 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        <span class="h-8 w-8 rounded-full bg-amber-700 text-white text-xs font-bold flex items-center justify-center shrink-0">
                             {{ strtoupper(substr(auth()->user()->full_name ?: auth()->user()->username, 0, 1)) }}
                         </span>
                         <div class="sidebar-user-meta min-w-0">
-                            <p class="text-xs font-semibold text-[var(--ict-text)] truncate">{{ auth()->user()->full_name ?: auth()->user()->username }}</p>
-                            <p class="text-[11px] text-[var(--ict-muted)] truncate">{{ ucfirst(auth()->user()->role ?? 'admin') }}</p>
+                            <p class="text-xs font-semibold text-[var(--ict-text)] truncate leading-tight">{{ auth()->user()->full_name ?: auth()->user()->username }}</p>
+                            <p class="text-[11px] text-[var(--ict-muted)] truncate capitalize">{{ auth()->user()->role ?? 'admin' }}</p>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('admin.logout') }}" class="sidebar-label shrink-0">
+                    <form method="POST" action="{{ route('admin.logout') }}" class="sidebar-logout-form shrink-0">
                         @csrf
-                        <button type="submit" title="Sign out" class="rounded-md p-1.5 text-[var(--ict-muted)] hover:bg-[var(--ict-accent)] hover:text-[var(--ict-text)] transition-colors">
+                        <button type="submit" title="Sign out" aria-label="Sign out" class="rounded-md p-1.5 text-[var(--ict-muted)] hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition-colors">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                         </button>
                     </form>
