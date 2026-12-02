@@ -15,13 +15,13 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         max-width: 100%;
-        overflow-x: hidden;
+        overflow-x: clip;
     }
 
     body {
         font-family: var(--font-sans);
         max-width: 100%;
-        overflow-x: hidden;
+        overflow-x: clip;
     }
 
     h1, h2, h3, h4, .font-display {
@@ -508,6 +508,10 @@
 @media (min-width: 1024px) {
     body.sidebar-collapsed #admin-sidebar {
         width: 4.5rem;
+    }
+
+    body.sidebar-collapsed #admin-main {
+        padding-left: 4.5rem;
     }
 
     body.sidebar-collapsed #admin-sidebar .sidebar-label,

@@ -69,7 +69,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#F3EFE6] text-[#14201B] antialiased selection:bg-[#10241D] selection:text-[#F5D07A] flex min-h-screen flex-col overflow-x-hidden">
+<body class="bg-[#F3EFE6] text-[#14201B] antialiased selection:bg-[#10241D] selection:text-[#F5D07A] flex min-h-screen flex-col overflow-x-clip">
 
     <!-- Responsive Single-Row Frosted Header -->
     <header id="site-navbar" class="sticky top-0 z-50 border-b border-[#DCD5C7]/80 bg-[#F3EFE6]/90 backdrop-blur-xl transition-all duration-300">

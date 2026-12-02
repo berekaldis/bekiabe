@@ -83,8 +83,8 @@
         <!-- Mobile Sidebar Backdrop -->
         <div id="admin-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] lg:hidden" onclick="closeMobileSidebar()"></div>
 
-        <!-- ICT-Portal Style Collapsible Sidebar -->
-        <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen bg-[var(--ict-sidebar)] border-r border-[var(--ict-border)] transition-all duration-200 flex flex-col shrink-0">
+        <!-- ICT-Portal Style Fixed Viewport Collapsible Sidebar -->
+        <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 h-dvh -translate-x-full lg:translate-x-0 bg-[var(--ict-sidebar)] border-r border-[var(--ict-border)] transition-all duration-200 flex flex-col shrink-0">
             <!-- Brand Header -->
             <div class="h-14 px-3.5 flex items-center justify-between border-b border-[var(--ict-border)] shrink-0">
                 <a href="{{ route('admin.overview') }}" class="sidebar-brand-link flex items-center gap-2.5 min-w-0 flex-1" title="Bekiabe Trading Admin Portal">
@@ -139,8 +139,8 @@
                 @endforeach
             </div>
 
-            <!-- User Footer -->
-            <div class="p-2.5 border-t border-[var(--ict-border)] bg-[var(--ict-sidebar)] shrink-0 mt-auto">
+            <!-- User Footer (Pinned cleanly to bottom of sidebar) -->
+            <div class="sticky bottom-0 z-10 p-2.5 border-t border-[var(--ict-border)] bg-[var(--ict-sidebar)] shrink-0 mt-auto">
                 <div class="sidebar-user-box flex items-center justify-between gap-2 rounded-lg bg-[var(--ict-card)] border border-[var(--ict-border)] px-2.5 py-2 shadow-2xs">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="h-8 w-8 rounded-full bg-amber-700 text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -162,7 +162,7 @@
         </aside>
 
         <!-- Main Workspace Content -->
-        <div class="flex-1 min-w-0 flex flex-col">
+        <div id="admin-main" class="flex-1 min-w-0 flex flex-col min-h-screen lg:pl-64 transition-[padding] duration-200">
             <!-- ICT-Portal Sticky Header with Sidebar Trigger & Breadcrumbs -->
             <header class="min-h-14 border-b border-[var(--ict-border)] px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4 bg-[var(--ict-bg)]/85 backdrop-blur-sm sticky top-0 z-30">
                 <div class="flex items-center gap-2.5 min-w-0">
