@@ -50,6 +50,9 @@ class SiteSetting extends Model
             'seo_robots' => 'index, follow',
             'seo_og_image' => 'images/hero/hero-slide-1.jpg',
             'seo_google_verification' => '',
+            'seo_ga_enabled' => '1',
+            'seo_ga_measurement_id' => '',
+            'seo_gtm_id' => '',
         ];
     }
 

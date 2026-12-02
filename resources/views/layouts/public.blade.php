@@ -68,6 +68,28 @@
     <script type="application/ld+json">{!! json_encode($schemaOrg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @php
+        $gaEnabled = ($site['seo_ga_enabled'] ?? '1') === '1';
+        $gaId = trim((string) ($site['seo_ga_measurement_id'] ?? ''));
+        $gtmId = trim((string) ($site['seo_gtm_id'] ?? ''));
+    @endphp
+
+    @if($gaEnabled && $gaId !== '')
+        <!-- Google Analytics (GA4) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($gaId) }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', @json($gaId));
+        </script>
+    @endif
+
+    @if($gaEnabled && $gtmId !== '')
+        <!-- Google Tag Manager -->
+        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',@json($gtmId));</script>
+    @endif
 </head>
 <body class="bg-[#F3EFE6] text-[#14201B] antialiased selection:bg-[#10241D] selection:text-[#F5D07A] flex min-h-screen flex-col overflow-x-clip">
 

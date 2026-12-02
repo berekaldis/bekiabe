@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -16,13 +17,15 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
-// Public Website Routes
-Route::get('/', [PublicController::class, 'home'])->name('home');
-Route::get('/about', [PublicController::class, 'about'])->name('about');
-Route::get('/services', [PublicController::class, 'services'])->name('services');
-Route::get('/products', [PublicController::class, 'products'])->name('products');
-Route::get('/partners', [PublicController::class, 'partners'])->name('partners');
-Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
+// Public Website Routes (with lightweight visitor tracking)
+Route::middleware('track.visit')->group(function () {
+    Route::get('/', [PublicController::class, 'home'])->name('home');
+    Route::get('/about', [PublicController::class, 'about'])->name('about');
+    Route::get('/services', [PublicController::class, 'services'])->name('services');
+    Route::get('/products', [PublicController::class, 'products'])->name('products');
+    Route::get('/partners', [PublicController::class, 'partners'])->name('partners');
+    Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
+});
 Route::post('/contact', [PublicController::class, 'submitContact'])->name('contact.submit');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [PublicController::class, 'robots'])->name('robots');
@@ -56,6 +59,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/overview', [DashboardController::class, 'overview'])->name('overview');
         Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard.analytics')->name('dashboard');
+        Route::get('/analytics', [AnalyticsController::class, 'index'])->middleware('permission:analytics.google|dashboard.analytics|seo.manage')->name('analytics.index');
+        Route::put('/analytics/config', [AnalyticsController::class, 'updateConfig'])->middleware('permission:analytics.google|seo.manage')->name('analytics.config');
+        Route::delete('/analytics/clear', [AnalyticsController::class, 'clearTraffic'])->middleware('permission:analytics.google')->name('analytics.clear');
 
         // Products
         Route::get('/products', [ProductController::class, 'index'])->middleware('permission:products.view')->name('products.index');

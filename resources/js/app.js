@@ -252,6 +252,13 @@ function initProductQuickView() {
                 quoteLink.href = `/contact?product=${encodeURIComponent(data.name || '')}`;
             }
 
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'view_item', {
+                    item_name: data.name || '',
+                    item_category: data.category || '',
+                });
+            }
+
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
         });

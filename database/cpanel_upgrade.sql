@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cache` (
   `key` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -80,7 +80,21 @@ CREATE TABLE IF NOT EXISTS `site_settings` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `site_settings_key_unique` (`key`)
-) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=29 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `site_visits` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `path` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `session_hash` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `device_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'desktop',
+  `referrer_host` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `visit_date` date NOT NULL,
+  `visited_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `site_visits_path_index` (`path`),
+  KEY `site_visits_session_hash_index` (`session_hash`),
+  KEY `site_visits_visit_date_index` (`visit_date`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `roles` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -104,7 +118,7 @@ CREATE TABLE IF NOT EXISTS `permissions` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `permissions_name_unique` (`name`)
-) ENGINE=MyISAM AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `role_permission` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -113,7 +127,7 @@ CREATE TABLE IF NOT EXISTS `role_permission` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `role_permission_role_id_permission_id_unique` (`role_id`,`permission_id`),
   KEY `role_permission_permission_id_foreign` (`permission_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=55 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `user_permission` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -231,6 +245,7 @@ INSERT INTO `permissions` (`id`, `name`, `label`, `category`, `description`, `cr
 INSERT INTO `permissions` (`id`, `name`, `label`, `category`, `description`, `created_at`, `updated_at`) VALUES (23, 'roles.view', 'View Roles Registry', 'Access Control', 'Inspect configured roles and attached permission counts.', NOW(), NOW()) ON DUPLICATE KEY UPDATE `label` = VALUES(`label`), `category` = VALUES(`category`), `description` = VALUES(`description`);
 INSERT INTO `permissions` (`id`, `name`, `label`, `category`, `description`, `created_at`, `updated_at`) VALUES (24, 'roles.manage', 'Create & Edit Role Permissions', 'Access Control', 'Create custom roles and adjust permission matrices.', NOW(), NOW()) ON DUPLICATE KEY UPDATE `label` = VALUES(`label`), `category` = VALUES(`category`), `description` = VALUES(`description`);
 INSERT INTO `permissions` (`id`, `name`, `label`, `category`, `description`, `created_at`, `updated_at`) VALUES (25, 'permissions.view', 'View System Permissions Registry', 'Access Control', 'Inspect all defined granular permissions across modules.', NOW(), NOW()) ON DUPLICATE KEY UPDATE `label` = VALUES(`label`), `category` = VALUES(`category`), `description` = VALUES(`description`);
+INSERT INTO `permissions` (`id`, `name`, `label`, `category`, `description`, `created_at`, `updated_at`) VALUES (26, 'analytics.google', 'View & Configure Google Analytics', 'Dashboard & Overview', 'Configure GA4 Measurement ID, GTM tag, and inspect live site traffic.', NOW(), NOW()) ON DUPLICATE KEY UPDATE `label` = VALUES(`label`), `category` = VALUES(`category`), `description` = VALUES(`description`);
 
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 1);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 2);
@@ -257,6 +272,7 @@ INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 22)
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 23);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 24);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 25);
+INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (1, 26);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 1);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 2);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 3);
@@ -276,6 +292,7 @@ INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 18)
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 19);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 23);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 25);
+INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (2, 26);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (3, 1);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (3, 2);
 INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES (3, 3);
@@ -313,6 +330,9 @@ INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `upda
 INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `updated_at`) VALUES ('seo_robots', 'index, follow', 'seo', NOW(), NOW());
 INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `updated_at`) VALUES ('seo_og_image', 'images/hero/hero-slide-1.jpg', 'seo', NOW(), NOW());
 INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `updated_at`) VALUES ('seo_google_verification', '', 'seo', NOW(), NOW());
+INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `updated_at`) VALUES ('seo_ga_enabled', '1', 'seo', NOW(), NOW());
+INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `updated_at`) VALUES ('seo_ga_measurement_id', '', 'seo', NOW(), NOW());
+INSERT IGNORE INTO `site_settings` (`key`, `value`, `group`, `created_at`, `updated_at`) VALUES ('seo_gtm_id', '', 'seo', NOW(), NOW());
 
 INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '0001_01_01_000000_create_users_table', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '0001_01_01_000000_create_users_table');
 INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '0001_01_01_000001_create_cache_table', 2 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '0001_01_01_000001_create_cache_table');
@@ -321,5 +341,6 @@ INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '2026_06_04_000001
 INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '2026_06_04_000002_add_remember_token_to_users_table', 4 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_06_04_000002_add_remember_token_to_users_table');
 INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '2026_06_04_000003_create_site_settings_table', 5 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_06_04_000003_create_site_settings_table');
 INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '2026_06_04_000004_create_rbac_tables', 6 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_06_04_000004_create_rbac_tables');
+INSERT IGNORE INTO `migrations` (`migration`, `batch`) SELECT '2026_06_04_000005_create_site_visits_table', 7 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_06_04_000005_create_site_visits_table');
 
 SET FOREIGN_KEY_CHECKS=1;

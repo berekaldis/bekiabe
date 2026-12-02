@@ -14,6 +14,7 @@ class RbacSeeder extends Seeder
             // Dashboard & Overview
             ['dashboard.overview', 'View Admin Overview', 'Dashboard & Overview', 'Access the ICT-Portal welcome and brand overview page.'],
             ['dashboard.analytics', 'View Operations Analytics', 'Dashboard & Overview', 'View live KPIs, revenue, inventory watchlist, and breakdowns.'],
+            ['analytics.google', 'View & Configure Google Analytics', 'Dashboard & Overview', 'Configure GA4 Measurement ID, GTM tag, and inspect live site traffic.'],
 
             // Catalog & Inventory
             ['products.view', 'View Products Catalog', 'Catalog & Inventory', 'Browse wholesale products, pricing, and stock quantities.'],
@@ -76,6 +77,7 @@ class RbacSeeder extends Seeder
         $managerPerms = [
             'dashboard.overview',
             'dashboard.analytics',
+            'analytics.google',
             'products.view',
             'products.create',
             'products.edit',
