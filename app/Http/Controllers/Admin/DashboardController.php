@@ -28,6 +28,22 @@ class DashboardController extends Controller
 
     public function index(): View
     {
+        $ordersTotal = 0;
+        $ordersPending = 0;
+        $ordersRevenue = 0.0;
+        $recentOrders = collect();
+        try {
+            $ordersTotal = Order::count();
+            $ordersPending = Order::whereIn('status', ['pending', 'confirmed', 'processing'])->count();
+            $ordersRevenue = (float) Order::where('status', '!=', 'cancelled')->sum('total_amount');
+            $recentOrders = Order::withCount('items')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->take(6)
+                ->get();
+        } catch (\Throwable) {
+        }
+
         $stats = [
             'products_total' => Product::count(),
             'products_active' => Product::where('is_active', true)->count(),
@@ -37,18 +53,12 @@ class DashboardController extends Controller
             'partners_total' => Partner::where('is_active', true)->count(),
             'inquiries_total' => ContactInquiry::count(),
             'inquiries_pending' => ContactInquiry::where('status', 'pending')->count(),
-            'orders_total' => Order::count(),
-            'orders_pending' => Order::whereIn('status', ['pending', 'confirmed', 'processing'])->count(),
-            'orders_revenue' => (float) Order::where('status', '!=', 'cancelled')->sum('total_amount'),
+            'orders_total' => $ordersTotal,
+            'orders_pending' => $ordersPending,
+            'orders_revenue' => $ordersRevenue,
         ];
 
         $recentInquiries = ContactInquiry::orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->take(6)
-            ->get();
-
-        $recentOrders = Order::withCount('items')
-            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(6)
             ->get();
@@ -66,10 +76,14 @@ class DashboardController extends Controller
             ->orderByDesc('count')
             ->get();
 
-        $recentLogs = InventoryLog::with('product')
-            ->orderByDesc('id')
-            ->take(5)
-            ->get();
+        $recentLogs = collect();
+        try {
+            $recentLogs = InventoryLog::with('product')
+                ->orderByDesc('id')
+                ->take(5)
+                ->get();
+        } catch (\Throwable) {
+        }
 
         return view('admin.dashboard', compact(
             'stats',

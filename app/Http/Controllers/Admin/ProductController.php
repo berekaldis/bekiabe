@@ -8,6 +8,7 @@ use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -65,21 +66,20 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:5000'],
-            'category' => ['required', 'string', 'max:100'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'unit' => ['required', 'string', 'max:50'],
-            'stock_quantity' => ['nullable', 'integer', 'min:0'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'image_path' => ['nullable', 'string', 'max:500'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validate($this->validationRules());
 
         $imagePath = trim((string) ($validated['image_path'] ?? ''));
         if ($request->hasFile('image')) {
-            $imagePath = $this->storeImage($request->file('image'), $validated['name']);
+            if (! $this->hasValidImageExtension($request->file('image'))) {
+                return back()->withInput()->with('error', 'Product photo must be JPG, JPEG, PNG, or WEBP.');
+            }
+            try {
+                $imagePath = $this->storeImage($request->file('image'), $validated['name']);
+            } catch (\Throwable $e) {
+                Log::warning('Product image upload failed on store: '.$e->getMessage());
+
+                return back()->withInput()->with('error', 'Could not save uploaded product image. Check folder permissions or use Image Path.');
+            }
         }
 
         $stockQty = (int) ($validated['stock_quantity'] ?? 0);
@@ -96,14 +96,7 @@ class ProductController extends Controller
         ]);
 
         if ($stockQty > 0) {
-            InventoryLog::create([
-                'product_id' => $product->id,
-                'quantity_change' => $stockQty,
-                'previous_quantity' => 0,
-                'new_quantity' => $stockQty,
-                'reason' => 'restock',
-                'created_by' => Auth::id(),
-            ]);
+            $this->recordInventoryLog($product->id, $stockQty, 0, $stockQty, 'restock');
         }
 
         return $this->redirectWithStockStatus($product, "Product \"{$product->name}\" created.");
@@ -111,21 +104,20 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:5000'],
-            'category' => ['required', 'string', 'max:100'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'unit' => ['required', 'string', 'max:50'],
-            'stock_quantity' => ['nullable', 'integer', 'min:0'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'image_path' => ['nullable', 'string', 'max:500'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validate($this->validationRules());
 
         $imagePath = $product->image;
         if ($request->hasFile('image')) {
-            $imagePath = $this->storeImage($request->file('image'), $validated['name']);
+            if (! $this->hasValidImageExtension($request->file('image'))) {
+                return back()->withInput()->with('error', 'Product photo must be JPG, JPEG, PNG, or WEBP.');
+            }
+            try {
+                $imagePath = $this->storeImage($request->file('image'), $validated['name']);
+            } catch (\Throwable $e) {
+                Log::warning('Product image upload failed on update: '.$e->getMessage());
+
+                return back()->withInput()->with('error', 'Could not save uploaded product image. Check folder permissions or use Image Path.');
+            }
         } elseif (! empty($validated['image_path'])) {
             $imagePath = trim((string) $validated['image_path']);
         }
@@ -145,17 +137,58 @@ class ProductController extends Controller
         ]);
 
         if ($newQty !== $prevQty) {
-            InventoryLog::create([
-                'product_id' => $product->id,
-                'quantity_change' => $newQty - $prevQty,
-                'previous_quantity' => $prevQty,
-                'new_quantity' => $newQty,
-                'reason' => $newQty > $prevQty ? 'restock' : 'adjustment',
-                'created_by' => Auth::id(),
-            ]);
+            $this->recordInventoryLog(
+                $product->id,
+                $newQty - $prevQty,
+                $prevQty,
+                $newQty,
+                $newQty > $prevQty ? 'restock' : 'adjustment'
+            );
         }
 
         return $this->redirectWithStockStatus($product, "Product \"{$product->name}\" updated.");
+    }
+
+    private function validationRules(): array
+    {
+        $imageRule = extension_loaded('fileinfo')
+            ? ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']
+            : ['nullable', 'file', 'max:4096'];
+
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'category' => ['required', 'string', 'max:100'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'unit' => ['required', 'string', 'max:50'],
+            'stock_quantity' => ['nullable', 'integer', 'min:0'],
+            'image' => $imageRule,
+            'image_path' => ['nullable', 'string', 'max:500'],
+            'is_active' => ['nullable', 'boolean'],
+        ];
+    }
+
+    private function hasValidImageExtension(\Illuminate\Http\UploadedFile $file): bool
+    {
+        $ext = strtolower($file->getClientOriginalExtension());
+
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true);
+    }
+
+    private function recordInventoryLog(int $productId, int $change, int $previousQty, int $newQty, string $reason): void
+    {
+        try {
+            InventoryLog::create([
+                'product_id' => $productId,
+                'quantity_change' => $change,
+                'previous_quantity' => $previousQty,
+                'new_quantity' => $newQty,
+                'reason' => $reason,
+                'created_by' => Auth::id(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('InventoryLog write skipped: '.$e->getMessage());
+        }
     }
 
     private function redirectWithStockStatus(Product $product, string $successMessage): RedirectResponse

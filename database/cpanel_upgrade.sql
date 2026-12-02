@@ -8,6 +8,9 @@ ALTER TABLE `users` MODIFY COLUMN `role` VARCHAR(50) NOT NULL DEFAULT 'user';
 SET @has_rt := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'remember_token');
 SET @sql_rt := IF(@has_rt = 0, 'ALTER TABLE `users` ADD COLUMN `remember_token` VARCHAR(100) NULL AFTER `is_active`', 'SELECT 1');
 PREPARE stmt_rt FROM @sql_rt; EXECUTE stmt_rt; DEALLOCATE PREPARE stmt_rt;
+SET @has_sq := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'stock_quantity');
+SET @sql_sq := IF(@has_sq = 0, 'ALTER TABLE `products` ADD COLUMN `stock_quantity` INT NOT NULL DEFAULT 0 AFTER `image`', 'SELECT 1');
+PREPARE stmt_sq FROM @sql_sq; EXECUTE stmt_sq; DEALLOCATE PREPARE stmt_sq;
 
 CREATE TABLE IF NOT EXISTS `migrations` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -71,6 +74,66 @@ CREATE TABLE IF NOT EXISTS `failed_jobs` (
   KEY `failed_jobs_connection_queue_failed_at_index` (`connection`,`queue`,`failed_at`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `company_structure` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `position` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `level` int NOT NULL,
+  `parent_id` int DEFAULT NULL,
+  `reports_to` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `order_index` int DEFAULT '0',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `orders` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `order_number` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_phone` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `business_type` enum('hotel','restaurant','cafe','bakery','manufacturer') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `total_amount` decimal(12,2) NOT NULL,
+  `status` enum('pending','processing','shipped','delivered','cancelled') COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
+  `payment_status` enum('pending','paid','partial') COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
+  `delivery_address` text COLLATE utf8mb4_unicode_ci,
+  `delivery_date` date DEFAULT NULL,
+  `notes` text COLLATE utf8mb4_unicode_ci,
+  `created_by` int DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `order_number` (`order_number`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_items` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `order_id` int NOT NULL,
+  `product_id` int NOT NULL,
+  `quantity` int NOT NULL,
+  `unit_price` decimal(10,2) NOT NULL,
+  `total_price` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `order_id` (`order_id`),
+  KEY `product_id` (`product_id`),
+  CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_items_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inventory_logs` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `product_id` int NOT NULL,
+  `quantity_change` int NOT NULL,
+  `previous_quantity` int NOT NULL,
+  `new_quantity` int NOT NULL,
+  `reason` enum('sale','restock','adjustment','damage') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reference_id` int DEFAULT NULL,
+  `created_by` int DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `product_id` (`product_id`),
+  CONSTRAINT `inventory_logs_ibfk_1` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `site_settings` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `key` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -80,7 +143,7 @@ CREATE TABLE IF NOT EXISTS `site_settings` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `site_settings_key_unique` (`key`)
-) ENGINE=MyISAM AUTO_INCREMENT=29 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `site_visits` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -94,7 +157,7 @@ CREATE TABLE IF NOT EXISTS `site_visits` (
   KEY `site_visits_path_index` (`path`),
   KEY `site_visits_session_hash_index` (`session_hash`),
   KEY `site_visits_visit_date_index` (`visit_date`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=MyISAM AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `roles` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,

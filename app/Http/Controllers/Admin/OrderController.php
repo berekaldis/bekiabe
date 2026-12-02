@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -101,15 +102,19 @@ class OrderController extends Controller
             $newStock = max(0, $prevStock - $qty);
             $lockedProduct->update(['stock_quantity' => $newStock]);
 
-            InventoryLog::create([
-                'product_id' => $lockedProduct->id,
-                'quantity_change' => $newStock - $prevStock,
-                'previous_quantity' => $prevStock,
-                'new_quantity' => $newStock,
-                'reason' => 'sale',
-                'reference_id' => $order->id,
-                'created_by' => Auth::id(),
-            ]);
+            try {
+                InventoryLog::create([
+                    'product_id' => $lockedProduct->id,
+                    'quantity_change' => $newStock - $prevStock,
+                    'previous_quantity' => $prevStock,
+                    'new_quantity' => $newStock,
+                    'reason' => 'sale',
+                    'reference_id' => $order->id,
+                    'created_by' => Auth::id(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('InventoryLog write skipped on order store: '.$e->getMessage());
+            }
 
             return $lockedProduct->fresh();
         });

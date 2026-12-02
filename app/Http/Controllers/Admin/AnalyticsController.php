@@ -25,22 +25,68 @@ class AnalyticsController extends Controller
         $last14 = Carbon::today()->subDays(13)->toDateString();
         $last30 = Carbon::today()->subDays(29)->toDateString();
 
-        $metrics = [
-            'today_views' => SiteVisit::where('visit_date', $today)->count(),
-            'views_7d' => SiteVisit::where('visit_date', '>=', $last7)->count(),
-            'unique_7d' => SiteVisit::where('visit_date', '>=', $last7)->distinct('session_hash')->count('session_hash'),
-            'views_30d' => SiteVisit::where('visit_date', '>=', $last30)->count(),
-            'unique_30d' => SiteVisit::where('visit_date', '>=', $last30)->distinct('session_hash')->count('session_hash'),
-            'inquiries_30d' => ContactInquiry::where('created_at', '>=', Carbon::now()->subDays(30))->count(),
-            'orders_30d' => Order::where('created_at', '>=', Carbon::now()->subDays(30))->count(),
-        ];
+        $todayViews = 0;
+        $views7d = 0;
+        $unique7d = 0;
+        $views30d = 0;
+        $unique30d = 0;
+        $orders30d = 0;
+        $rawDaily = collect();
+        $topPages = collect();
+        $deviceRows = collect();
+        $topReferrers = collect();
 
-        $rawDaily = SiteVisit::where('visit_date', '>=', $last14)
-            ->selectRaw('visit_date, COUNT(*) as views, COUNT(DISTINCT session_hash) as visitors')
-            ->groupBy('visit_date')
-            ->orderBy('visit_date')
-            ->get()
-            ->keyBy(fn ($r) => Carbon::parse($r->visit_date)->toDateString());
+        try {
+            $todayViews = SiteVisit::where('visit_date', $today)->count();
+            $views7d = SiteVisit::where('visit_date', '>=', $last7)->count();
+            $unique7d = SiteVisit::where('visit_date', '>=', $last7)->distinct('session_hash')->count('session_hash');
+            $views30d = SiteVisit::where('visit_date', '>=', $last30)->count();
+            $unique30d = SiteVisit::where('visit_date', '>=', $last30)->distinct('session_hash')->count('session_hash');
+
+            $rawDaily = SiteVisit::where('visit_date', '>=', $last14)
+                ->selectRaw('visit_date, COUNT(*) as views, COUNT(DISTINCT session_hash) as visitors')
+                ->groupBy('visit_date')
+                ->orderBy('visit_date')
+                ->get()
+                ->keyBy(fn ($r) => Carbon::parse($r->visit_date)->toDateString());
+
+            $topPages = SiteVisit::where('visit_date', '>=', $last30)
+                ->selectRaw('path, COUNT(*) as views, COUNT(DISTINCT session_hash) as visitors')
+                ->groupBy('path')
+                ->orderByDesc('views')
+                ->take(8)
+                ->get();
+
+            $deviceRows = SiteVisit::where('visit_date', '>=', $last30)
+                ->selectRaw('device_type, COUNT(*) as views')
+                ->groupBy('device_type')
+                ->pluck('views', 'device_type');
+
+            $topReferrers = SiteVisit::where('visit_date', '>=', $last30)
+                ->whereNotNull('referrer_host')
+                ->where('referrer_host', '!=', '')
+                ->selectRaw('referrer_host, COUNT(*) as views')
+                ->groupBy('referrer_host')
+                ->orderByDesc('views')
+                ->take(6)
+                ->get();
+        } catch (\Throwable) {
+        }
+
+        try {
+            $orders30d = Order::where('created_at', '>=', Carbon::now()->subDays(30))->count();
+        } catch (\Throwable) {
+        }
+
+        $metrics = [
+            'today_views' => $todayViews,
+            'views_7d' => $views7d,
+            'unique_7d' => $unique7d,
+            'views_30d' => $views30d,
+            'unique_30d' => $unique30d,
+            'inquiries_30d' => ContactInquiry::where('created_at', '>=', Carbon::now()->subDays(30))->count(),
+            'orders_30d' => $orders30d,
+        ];
 
         $dailyChart = [];
         $maxViews = 1;
@@ -59,33 +105,12 @@ class AnalyticsController extends Controller
             ];
         }
 
-        $topPages = SiteVisit::where('visit_date', '>=', $last30)
-            ->selectRaw('path, COUNT(*) as views, COUNT(DISTINCT session_hash) as visitors')
-            ->groupBy('path')
-            ->orderByDesc('views')
-            ->take(8)
-            ->get();
-
-        $deviceRows = SiteVisit::where('visit_date', '>=', $last30)
-            ->selectRaw('device_type, COUNT(*) as views')
-            ->groupBy('device_type')
-            ->pluck('views', 'device_type');
-
         $totalDeviceViews = max(1, (int) $deviceRows->sum());
         $devices = [
             ['label' => 'Desktop', 'count' => (int) ($deviceRows['desktop'] ?? 0), 'pct' => round((($deviceRows['desktop'] ?? 0) / $totalDeviceViews) * 100)],
             ['label' => 'Mobile', 'count' => (int) ($deviceRows['mobile'] ?? 0), 'pct' => round((($deviceRows['mobile'] ?? 0) / $totalDeviceViews) * 100)],
             ['label' => 'Tablet', 'count' => (int) ($deviceRows['tablet'] ?? 0), 'pct' => round((($deviceRows['tablet'] ?? 0) / $totalDeviceViews) * 100)],
         ];
-
-        $topReferrers = SiteVisit::where('visit_date', '>=', $last30)
-            ->whereNotNull('referrer_host')
-            ->where('referrer_host', '!=', '')
-            ->selectRaw('referrer_host, COUNT(*) as views')
-            ->groupBy('referrer_host')
-            ->orderByDesc('views')
-            ->take(6)
-            ->get();
 
         return view('admin.analytics', compact(
             'site',
