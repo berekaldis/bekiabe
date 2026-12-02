@@ -30,6 +30,57 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
+      - name: Detect cPanel FTPS target directory
+        id: detect
+        env:
+          FTP_SERVER: ${{ secrets.CPANEL_FTP_SERVER }}
+          FTP_USER: ${{ secrets.CPANEL_FTP_USERNAME }}
+          FTP_PASS: ${{ secrets.CPANEL_FTP_PASSWORD }}
+          FTP_PORT: ${{ vars.CPANEL_FTP_PORT || '21' }}
+          CUSTOM_DIR: ${{ vars.CPANEL_FTP_DIR }}
+        run: |
+          if [ -n "$CUSTOM_DIR" ]; then
+            DIR="$CUSTOM_DIR"
+            case "$DIR" in
+              */) ;;
+              *) DIR="$DIR/" ;;
+            esac
+            echo "server_dir=$DIR" >> "$GITHUB_OUTPUT"
+            echo "Using configured CPANEL_FTP_DIR: $DIR"
+            exit 0
+          fi
+
+          check_dir() {
+            local path="$1"
+            local marker="$2"
+            local listing=""
+            listing=$(curl -s --ftp-ssl -k --list-only --connect-timeout 10 --max-time 15 \
+              --user "${FTP_USER}:${FTP_PASS}" "ftp://${FTP_SERVER}:${FTP_PORT}${path}" 2>/dev/null | tr -d '\r' || true)
+            if [ -z "$listing" ]; then
+              listing=$(curl -s --list-only --connect-timeout 10 --max-time 15 \
+                --user "${FTP_USER}:${FTP_PASS}" "ftp://${FTP_SERVER}:${FTP_PORT}${path}" 2>/dev/null | tr -d '\r' || true)
+            fi
+            echo "$listing" | grep -qx "artisan" && echo "$listing" | grep -qx "$marker"
+          }
+
+          RESOLVED="./"
+          if check_dir "/" "vendor"; then
+            RESOLVED="./"
+          elif check_dir "/public_html/" "vendor"; then
+            RESOLVED="/public_html/"
+          elif check_dir "/home/bekiabkd/public_html/" "vendor"; then
+            RESOLVED="/home/bekiabkd/public_html/"
+          elif check_dir "/" "public"; then
+            RESOLVED="./"
+          elif check_dir "/public_html/" "public"; then
+            RESOLVED="/public_html/"
+          elif check_dir "/home/bekiabkd/public_html/" "public"; then
+            RESOLVED="/home/bekiabkd/public_html/"
+          fi
+
+          echo "server_dir=$RESOLVED" >> "$GITHUB_OUTPUT"
+          echo "Detected FTP server-dir: $RESOLVED"
+
       - name: Deploy files to cPanel via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -39,7 +90,7 @@ jobs:
           protocol: ${{ vars.CPANEL_FTP_PROTOCOL || 'ftps' }}
           port: ${{ vars.CPANEL_FTP_PORT || 21 }}
           security: loose
-          server-dir: ${ vars.CPANEL_FTP_DIR ||  }
+          server-dir: ${{ steps.detect.outputs.server_dir }}
           timeout: 60000
           exclude: |
             **/.git*
