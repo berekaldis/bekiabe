@@ -55,10 +55,23 @@ class OrderController extends Controller
             'quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        DB::transaction(function () use ($validated) {
-            $product = Product::findOrFail($validated['product_id']);
-            $qty = (int) $validated['quantity'];
-            $unitPrice = (float) $product->price;
+        $product = Product::findOrFail($validated['product_id']);
+        $qty = (int) $validated['quantity'];
+        $availStock = (int) $product->stock_quantity;
+
+        if ($availStock <= 0) {
+            return back()->withInput()
+                ->with('error', "Out of Stock Notification: \"{$product->name}\" currently has 0 {$product->unit} remaining. Please restock before dispatching.");
+        }
+
+        if ($qty > $availStock) {
+            return back()->withInput()
+                ->with('error', "Insufficient Stock Warning: Only {$availStock} {$product->unit} of \"{$product->name}\" left in stock.");
+        }
+
+        $updatedProduct = DB::transaction(function () use ($validated, $product, $qty) {
+            $lockedProduct = Product::lockForUpdate()->findOrFail($product->id);
+            $unitPrice = (float) $lockedProduct->price;
             $total = $qty * $unitPrice;
 
             $order = Order::create([
@@ -78,29 +91,41 @@ class OrderController extends Controller
 
             OrderItem::create([
                 'order_id' => $order->id,
-                'product_id' => $product->id,
+                'product_id' => $lockedProduct->id,
                 'quantity' => $qty,
                 'unit_price' => $unitPrice,
                 'total_price' => $total,
             ]);
 
-            $prevStock = (int) $product->stock_quantity;
+            $prevStock = (int) $lockedProduct->stock_quantity;
             $newStock = max(0, $prevStock - $qty);
-            $product->update(['stock_quantity' => $newStock]);
+            $lockedProduct->update(['stock_quantity' => $newStock]);
 
             InventoryLog::create([
-                'product_id' => $product->id,
+                'product_id' => $lockedProduct->id,
                 'quantity_change' => $newStock - $prevStock,
                 'previous_quantity' => $prevStock,
                 'new_quantity' => $newStock,
-                'reason' => "Order {$order->order_number}",
+                'reason' => 'sale',
                 'reference_id' => $order->id,
                 'created_by' => Auth::id(),
             ]);
+
+            return $lockedProduct->fresh();
         });
 
-        return redirect()->route('admin.orders.index')
+        $redirect = redirect()->route('admin.orders.index')
             ->with('success', 'Wholesale order recorded and inventory updated.');
+
+        if ($updatedProduct->isOutOfStock()) {
+            $redirect->with('stock_alert', "Out of Stock Notification: \"{$updatedProduct->name}\" just reached 0 {$updatedProduct->unit} remaining.")
+                ->with('stock_alarm_trigger', true);
+        } elseif ($updatedProduct->isLowStock()) {
+            $redirect->with('stock_warning', "Low Stock Warning Alarm: \"{$updatedProduct->name}\" dropped to {$updatedProduct->stock_quantity} {$updatedProduct->unit} (below 10).")
+                ->with('stock_alarm_trigger', true);
+        }
+
+        return $redirect;
     }
 
     public function updateStatus(Request $request, Order $order): RedirectResponse

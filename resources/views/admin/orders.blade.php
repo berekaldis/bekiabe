@@ -125,7 +125,16 @@
                         <label class="block text-xs font-medium text-zinc-700 mb-1">Product *</label>
                         <select name="product_id" class="cs-input">
                             @foreach($products as $prod)
-                                <option value="{{ $prod->id }}">{{ $prod->name }} ({{ $prod->formatted_price }})</option>
+                                <option value="{{ $prod->id }}" @disabled($prod->isOutOfStock())>
+                                    {{ $prod->name }} ({{ $prod->formatted_price }}) —
+                                    @if($prod->isOutOfStock())
+                                        OUT OF STOCK (0 {{ $prod->unit }})
+                                    @elseif($prod->isLowStock())
+                                        LOW: {{ $prod->stock_quantity }} {{ $prod->unit }}
+                                    @else
+                                        Stock: {{ $prod->stock_quantity }} {{ $prod->unit }}
+                                    @endif
+                                </option>
                             @endforeach
                         </select>
                     </div>

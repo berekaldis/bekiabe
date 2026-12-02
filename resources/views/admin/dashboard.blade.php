@@ -21,9 +21,19 @@
             <div class="cs-card p-5 space-y-1">
                 <p class="text-xs font-medium text-[var(--ict-muted)]">Active Products</p>
                 <p class="text-2xl font-bold text-[var(--ict-text)]">{{ $stats['products_active'] }}</p>
-                <p class="text-xs {{ $stats['low_stock'] > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300' }}">
-                    {{ $stats['low_stock'] }} low stock (&le; 25)
-                </p>
+                @if($stats['out_of_stock'] > 0)
+                    <p class="text-xs font-semibold text-red-600 dark:text-red-400">
+                        {{ $stats['out_of_stock'] }} out of stock (0)@if($stats['low_stock'] > 0) &middot; {{ $stats['low_stock'] }} low (&lt;10)@endif
+                    </p>
+                @elseif($stats['low_stock'] > 0)
+                    <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                        {{ $stats['low_stock'] }} low stock warning (&lt;10)
+                    </p>
+                @else
+                    <p class="text-xs text-emerald-700 dark:text-emerald-300">
+                        All active stock &ge; 10
+                    </p>
+                @endif
             </div>
 
             <div class="cs-card p-5 space-y-1">
@@ -73,19 +83,26 @@
             <!-- Low Stock Watchlist -->
             <div class="lg:col-span-5 cs-card overflow-hidden">
                 <div class="px-5 py-3.5 border-b border-[var(--ict-border)] flex items-center justify-between">
-                    <h2 class="text-sm font-semibold text-[var(--ict-text)]">Low Stock Watch</h2>
-                    <a href="{{ route('admin.products.index', ['status' => 'low']) }}" class="text-xs font-medium text-amber-800 dark:text-amber-300 hover:underline">Manage</a>
+                    <h2 class="text-sm font-semibold text-[var(--ict-text)]">Stock Watch (&lt; 10 &amp; Out)</h2>
+                    <a href="{{ route('admin.products.index', ['status' => $stats['out_of_stock'] > 0 ? 'out' : 'low']) }}" class="text-xs font-medium text-amber-800 dark:text-amber-300 hover:underline">Manage</a>
                 </div>
                 <div class="divide-y divide-[var(--ict-border)]">
-                    @forelse($lowStockProducts->take(5) as $item)
+                    @forelse($lowStockProducts->take(6) as $item)
                         <div class="px-5 py-3 flex items-center justify-between gap-3">
                             <span class="text-sm font-medium text-[var(--ict-text)] truncate">{{ $item->name }}</span>
-                            <span class="text-xs font-semibold shrink-0 {{ $item->stock_quantity <= 25 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--ict-muted)]' }}">
-                                {{ $item->stock_quantity }} {{ $item->unit }}
-                            </span>
+                            @if($item->isOutOfStock())
+                                <span class="shrink-0 rounded-full bg-red-600 text-white px-2.5 py-0.5 text-[11px] font-bold">
+                                    Out of Stock (0 {{ $item->unit }})
+                                </span>
+                            @else
+                                <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 text-[11px] font-semibold">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-600 animate-ping"></span>
+                                    Warning: {{ $item->stock_quantity }} {{ $item->unit }}
+                                </span>
+                            @endif
                         </div>
                     @empty
-                        <p class="px-5 py-8 text-center text-xs text-[var(--ict-muted)]">All products are well stocked.</p>
+                        <p class="px-5 py-8 text-center text-xs text-[var(--ict-muted)]">All active products have 10+ stock.</p>
                     @endforelse
                 </div>
             </div>

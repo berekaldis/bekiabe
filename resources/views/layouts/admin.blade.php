@@ -25,10 +25,25 @@
 <body class="ict-admin bg-[var(--ict-bg)] text-[var(--ict-text)] antialiased">
     @php
         $pendingInqCount = 0;
+        $outOfStockItems = collect();
+        $lowStockAlarmItems = collect();
         try {
             $pendingInqCount = \App\Models\ContactInquiry::where('status', 'pending')->count();
+            $outOfStockItems = \App\Models\Product::where('is_active', true)
+                ->outOfStock()
+                ->orderBy('name')
+                ->get(['id', 'name', 'unit', 'stock_quantity']);
+            $lowStockAlarmItems = \App\Models\Product::where('is_active', true)
+                ->lowStock()
+                ->orderBy('stock_quantity')
+                ->orderBy('name')
+                ->get(['id', 'name', 'unit', 'stock_quantity']);
         } catch (\Throwable) {
         }
+
+        $outOfStockCount = $outOfStockItems->count();
+        $lowStockAlarmCount = $lowStockAlarmItems->count();
+        $stockAlertTotal = $outOfStockCount + $lowStockAlarmCount;
 
         $sections = [
             [
@@ -44,7 +59,7 @@
                 'id' => 'catalog',
                 'label' => 'Catalog & Orders',
                 'items' => [
-                    ['route' => 'admin.products.index', 'match' => 'admin.products.*', 'label' => 'Products', 'perm' => 'products.view', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
+                    ['route' => 'admin.products.index', 'match' => 'admin.products.*', 'label' => 'Products', 'perm' => 'products.view', 'badge' => $stockAlertTotal > 0 ? (string) $stockAlertTotal : null, 'badge_tone' => $outOfStockCount > 0 ? 'bg-red-600' : 'bg-amber-600', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
                     ['route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'label' => 'Wholesale Orders', 'perm' => 'orders.view', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
                     ['route' => 'admin.services.index', 'match' => 'admin.services.*', 'label' => 'Services', 'perm' => 'services.manage', 'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
                 ],
@@ -131,7 +146,7 @@
                                         <span class="sidebar-label truncate">{{ $item['label'] }}</span>
                                     </span>
                                     @if(! empty($item['badge']))
-                                        <span class="sidebar-label rounded-full bg-amber-600 text-white px-1.5 py-0.5 text-[10px] font-bold leading-none">{{ $item['badge'] }}</span>
+                                        <span class="sidebar-label rounded-full {{ $item['badge_tone'] ?? 'bg-amber-600' }} text-white px-1.5 py-0.5 text-[10px] font-bold leading-none">{{ $item['badge'] }}</span>
                                     @endif
                                 </a>
                             @endforeach
@@ -184,6 +199,92 @@
 
                 <div class="flex items-center gap-2 shrink-0">
                     @yield('header_actions')
+
+                    @php
+                        $canMonitorStock = $authUser && $authUser->hasPermission('products.view|orders.view|dashboard.analytics|dashboard.overview');
+                        $totalBellCount = ($canMonitorStock ? $stockAlertTotal : 0) + ($pendingInqCount > 0 ? 1 : 0);
+                    @endphp
+
+                    @if($canMonitorStock)
+                        <!-- Admin Stock & Alert Notification Bell -->
+                        <div class="relative" id="stock-notif-wrapper">
+                            <button type="button"
+                                    onclick="toggleStockNotifMenu()"
+                                    title="Admin Stock Notifications &amp; Warning Alarms"
+                                    aria-label="Stock Notifications"
+                                    class="relative rounded-md border border-[var(--ict-border)] bg-[var(--ict-card)] p-1.5 text-[var(--ict-text)] hover:bg-[var(--ict-accent)] transition-colors">
+                                <svg class="h-4 w-4 {{ $outOfStockCount > 0 ? 'text-red-600 dark:text-red-400' : ($lowStockAlarmCount > 0 ? 'text-amber-600 dark:text-amber-400' : '') }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                                </svg>
+                                @if($stockAlertTotal > 0)
+                                    <span class="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white {{ $outOfStockCount > 0 ? 'bg-red-600' : 'bg-amber-600 animate-pulse' }}">
+                                        {{ $stockAlertTotal }}
+                                    </span>
+                                @elseif($pendingInqCount > 0)
+                                    <span class="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-600"></span>
+                                @endif
+                            </button>
+
+                            <div id="stock-notif-menu" class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-[var(--ict-border)] bg-[var(--ict-card)] shadow-xl z-50 overflow-hidden">
+                                <div class="px-4 py-2.5 border-b border-[var(--ict-border)] flex items-center justify-between bg-[var(--ict-bg)]/60">
+                                    <span class="text-xs font-bold text-[var(--ict-text)]">Admin Stock Alerts</span>
+                                    @if($stockAlertTotal > 0)
+                                        <span class="text-[11px] font-semibold {{ $outOfStockCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-300' }}">
+                                            {{ $outOfStockCount }} out &middot; {{ $lowStockAlarmCount }} low (&lt;10)
+                                        </span>
+                                    @else
+                                        <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">All Stock Healthy</span>
+                                    @endif
+                                </div>
+
+                                <div class="max-h-80 overflow-y-auto divide-y divide-[var(--ict-border)]">
+                                    @if($outOfStockCount > 0)
+                                        <div class="p-3 bg-red-500/5 space-y-2">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400">Out of Stock Notification (0)</span>
+                                                <a href="{{ route('admin.products.index', ['status' => 'out']) }}" class="text-[11px] font-semibold text-red-700 dark:text-red-400 hover:underline">Restock &rarr;</a>
+                                            </div>
+                                            @foreach($outOfStockItems->take(5) as $item)
+                                                <a href="{{ route('admin.products.index', ['status' => 'out']) }}" class="flex items-center justify-between text-xs py-1 hover:underline">
+                                                    <span class="font-medium text-[var(--ict-text)] truncate pr-2">{{ $item->name }}</span>
+                                                    <span class="shrink-0 rounded-full bg-red-600 text-white px-2 py-0.5 text-[10px] font-bold">0 {{ $item->unit }}</span>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    @if($lowStockAlarmCount > 0)
+                                        <div class="p-3 bg-amber-500/5 space-y-2">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">Low Stock Warning Alarm (&lt; 10)</span>
+                                                <a href="{{ route('admin.products.index', ['status' => 'low']) }}" class="text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:underline">View all &rarr;</a>
+                                            </div>
+                                            @foreach($lowStockAlarmItems->take(5) as $item)
+                                                <a href="{{ route('admin.products.index', ['status' => 'low']) }}" class="flex items-center justify-between text-xs py-1 hover:underline">
+                                                    <span class="font-medium text-[var(--ict-text)] truncate pr-2">{{ $item->name }}</span>
+                                                    <span class="shrink-0 rounded-full bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold">{{ $item->stock_quantity }} {{ $item->unit }}</span>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    @if($stockAlertTotal === 0)
+                                        <div class="px-4 py-5 text-center text-xs text-[var(--ict-muted)]">
+                                            All active products currently have 10+ units in stock.
+                                        </div>
+                                    @endif
+
+                                    @if($pendingInqCount > 0)
+                                        <a href="{{ route('admin.inquiries.index') }}" class="flex items-center justify-between px-4 py-2.5 text-xs hover:bg-[var(--ict-accent)]">
+                                            <span class="font-medium text-[var(--ict-text)]">Pending Customer Inquiries</span>
+                                            <span class="rounded-full bg-amber-700 text-white px-2 py-0.5 text-[10px] font-bold">{{ $pendingInqCount }}</span>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
                     <button type="button" onclick="toggleAdminTheme()" title="Toggle Dark/Light Theme" class="rounded-md border border-[var(--ict-border)] bg-[var(--ict-card)] px-2.5 py-1.5 text-xs font-medium text-[var(--ict-text)] hover:bg-[var(--ict-accent)] transition-colors">
                         Theme
                     </button>
@@ -194,6 +295,70 @@
             </header>
 
             <main class="flex-1 p-4 sm:p-6 lg:p-8">
+                @if($canMonitorStock && ($outOfStockCount > 0 || $lowStockAlarmCount > 0 || session('stock_alert') || session('stock_warning')))
+                    <div class="mb-5 space-y-2.5">
+                        @if($outOfStockCount > 0 || session('stock_alert'))
+                            <div role="alert" class="rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/60 px-4 py-3 text-red-950 dark:text-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                        </svg>
+                                    </span>
+                                    <div class="text-xs sm:text-sm min-w-0">
+                                        <p class="font-bold">
+                                            Admin Stock Notification &mdash; {{ $outOfStockCount > 0 ? $outOfStockCount . ' Product' . ($outOfStockCount === 1 ? '' : 's') . ' Out of Stock (0 remaining)' : session('stock_alert') }}
+                                        </p>
+                                        @if($outOfStockCount > 0)
+                                            <p class="text-xs text-red-800 dark:text-red-200 mt-0.5 truncate">
+                                                {{ $outOfStockItems->take(4)->pluck('name')->implode(', ') }}@if($outOfStockCount > 4) +{{ $outOfStockCount - 4 }} more @endif
+                                            </p>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <a href="{{ route('admin.products.index', ['status' => 'out']) }}" class="inline-flex items-center rounded-md bg-red-600 hover:bg-red-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors">
+                                        Restock Now &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($lowStockAlarmCount > 0 || session('stock_warning'))
+                            <div role="alert" class="rounded-lg border border-amber-400 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-4 py-3 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <span class="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-60"></span>
+                                        <span class="relative inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-600 text-white">
+                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                        </span>
+                                    </span>
+                                    <div class="text-xs sm:text-sm min-w-0">
+                                        <p class="font-bold">
+                                            Warning Alarm &mdash; {{ $lowStockAlarmCount > 0 ? $lowStockAlarmCount . ' Product' . ($lowStockAlarmCount === 1 ? '' : 's') . ' Below 10 Stock' : session('stock_warning') }}
+                                        </p>
+                                        @if($lowStockAlarmCount > 0)
+                                            <p class="text-xs text-amber-900 dark:text-amber-200 mt-0.5 truncate">
+                                                {{ $lowStockAlarmItems->take(4)->map(fn ($i) => "{$i->name} ({$i->stock_quantity} {$i->unit})")->implode(', ') }}@if($lowStockAlarmCount > 4) +{{ $lowStockAlarmCount - 4 }} more @endif
+                                            </p>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" onclick="playStockWarningAlarm(true)" class="inline-flex items-center rounded-md border border-amber-500/50 bg-amber-600/10 hover:bg-amber-600/20 px-2.5 py-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200 transition-colors" title="Sound Warning Alarm">
+                                        Alarm Chime
+                                    </button>
+                                    <a href="{{ route('admin.products.index', ['status' => 'low']) }}" class="inline-flex items-center rounded-md bg-amber-600 hover:bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors">
+                                        View Low Stock &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
                 @if(session('success'))
                     <div id="flash-toast" class="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 dark:border-emerald-800 px-4 py-3 text-sm font-medium text-emerald-900 dark:text-emerald-200 transition-all duration-300">
                         {{ session('success') }}
@@ -283,6 +448,48 @@
             localStorage.setItem('bekiabe_admin_theme', isDark ? 'dark' : 'light');
         }
 
+        function toggleStockNotifMenu() {
+            const menu = document.getElementById('stock-notif-menu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function playStockWarningAlarm(forcePlay = false) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!forcePlay && sessionStorage.getItem('bekiabe_alarm_silenced') === '1') return;
+
+                const ctx = new AudioCtx();
+                [880, 660, 880].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    const startAt = ctx.currentTime + idx * 0.18;
+                    gain.gain.setValueAtTime(0.08, startAt);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.14);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(startAt);
+                    osc.stop(startAt + 0.15);
+                });
+            } catch {
+                // ignore browser autoplay policies cleanly
+            }
+        }
+
+        @if(session('stock_alarm_trigger'))
+            document.addEventListener('DOMContentLoaded', () => playStockWarningAlarm(true));
+        @endif
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('stock-notif-wrapper');
+            const menu = document.getElementById('stock-notif-menu');
+            if (wrapper && menu && !wrapper.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
         window.addEventListener('resize', () => {
             if (window.innerWidth >= 1024) {
                 closeMobileSidebar();
@@ -292,6 +499,8 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeMobileSidebar();
+                const menu = document.getElementById('stock-notif-menu');
+                if (menu) menu.classList.add('hidden');
             }
         });
     </script>

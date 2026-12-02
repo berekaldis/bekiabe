@@ -31,7 +31,8 @@ class DashboardController extends Controller
         $stats = [
             'products_total' => Product::count(),
             'products_active' => Product::where('is_active', true)->count(),
-            'low_stock' => Product::where('is_active', true)->where('stock_quantity', '<=', 25)->count(),
+            'out_of_stock' => Product::where('is_active', true)->outOfStock()->count(),
+            'low_stock' => Product::where('is_active', true)->lowStock()->count(),
             'services_total' => Service::where('is_active', true)->count(),
             'partners_total' => Partner::where('is_active', true)->count(),
             'inquiries_total' => ContactInquiry::count(),
@@ -53,8 +54,10 @@ class DashboardController extends Controller
             ->get();
 
         $lowStockProducts = Product::where('is_active', true)
+            ->where('stock_quantity', '<', Product::LOW_STOCK_THRESHOLD)
             ->orderBy('stock_quantity', 'asc')
-            ->take(6)
+            ->orderBy('name')
+            ->take(8)
             ->get();
 
         $categoryBreakdown = Product::where('is_active', true)

@@ -37,18 +37,30 @@ class ProductController extends Controller
             $query->where('is_active', true);
         } elseif ($status === 'inactive') {
             $query->where('is_active', false);
+        } elseif ($status === 'out') {
+            $query->outOfStock();
         } elseif ($status === 'low') {
-            $query->where('stock_quantity', '<=', 25);
+            $query->lowStock();
         }
 
         $products = $query->orderByDesc('id')->get();
+        $outOfStockCount = Product::outOfStock()->count();
+        $lowStockCount = Product::lowStock()->count();
         $categories = Product::whereNotNull('category')
             ->where('category', '!=', '')
             ->distinct()
             ->orderBy('category')
             ->pluck('category');
 
-        return view('admin.products', compact('products', 'categories', 'search', 'category', 'status'));
+        return view('admin.products', compact(
+            'products',
+            'categories',
+            'search',
+            'category',
+            'status',
+            'outOfStockCount',
+            'lowStockCount'
+        ));
     }
 
     public function store(Request $request): RedirectResponse
@@ -89,13 +101,12 @@ class ProductController extends Controller
                 'quantity_change' => $stockQty,
                 'previous_quantity' => 0,
                 'new_quantity' => $stockQty,
-                'reason' => 'Initial stock entry',
+                'reason' => 'restock',
                 'created_by' => Auth::id(),
             ]);
         }
 
-        return redirect()->route('admin.products.index')
-            ->with('success', "Product \"{$product->name}\" created.");
+        return $this->redirectWithStockStatus($product, "Product \"{$product->name}\" created.");
     }
 
     public function update(Request $request, Product $product): RedirectResponse
@@ -130,7 +141,7 @@ class ProductController extends Controller
             'unit' => $validated['unit'],
             'stock_quantity' => $newQty,
             'image' => $imagePath,
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         if ($newQty !== $prevQty) {
@@ -139,13 +150,27 @@ class ProductController extends Controller
                 'quantity_change' => $newQty - $prevQty,
                 'previous_quantity' => $prevQty,
                 'new_quantity' => $newQty,
-                'reason' => 'Manual adjustment via catalog',
+                'reason' => $newQty > $prevQty ? 'restock' : 'adjustment',
                 'created_by' => Auth::id(),
             ]);
         }
 
-        return redirect()->route('admin.products.index')
-            ->with('success', "Product \"{$product->name}\" updated.");
+        return $this->redirectWithStockStatus($product, "Product \"{$product->name}\" updated.");
+    }
+
+    private function redirectWithStockStatus(Product $product, string $successMessage): RedirectResponse
+    {
+        $redirect = redirect()->route('admin.products.index')->with('success', $successMessage);
+
+        if ($product->isOutOfStock()) {
+            $redirect->with('stock_alert', "Out of Stock Notification: \"{$product->name}\" has 0 {$product->unit} in stock.")
+                ->with('stock_alarm_trigger', true);
+        } elseif ($product->isLowStock()) {
+            $redirect->with('stock_warning', "Low Stock Warning Alarm: \"{$product->name}\" has only {$product->stock_quantity} {$product->unit} left (below 10).")
+                ->with('stock_alarm_trigger', true);
+        }
+
+        return $redirect;
     }
 
     public function toggle(Product $product): RedirectResponse

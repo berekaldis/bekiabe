@@ -14,6 +14,17 @@
                 <h1 class="text-2xl font-semibold tracking-tight text-zinc-950">Product Catalog</h1>
                 <p class="text-sm text-zinc-500">Manage wholesale pricing (ETB), stock counts, product photos, and visibility.</p>
             </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <a href="{{ route('admin.products.index') }}" class="rounded-full border px-3 py-1 font-medium {{ $status === '' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50' }}">
+                    All
+                </a>
+                <a href="{{ route('admin.products.index', ['status' => 'out']) }}" class="rounded-full border px-3 py-1 font-semibold {{ $status === 'out' ? 'bg-red-600 text-white border-red-600' : ($outOfStockCount > 0 ? 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100' : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50') }}">
+                    Out of Stock (0): {{ $outOfStockCount }}
+                </a>
+                <a href="{{ route('admin.products.index', ['status' => 'low']) }}" class="rounded-full border px-3 py-1 font-semibold {{ $status === 'low' ? 'bg-amber-600 text-white border-amber-600' : ($lowStockCount > 0 ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100' : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50') }}">
+                    Low Stock (&lt;10): {{ $lowStockCount }}
+                </a>
+            </div>
         </div>
 
         <!-- Filters -->
@@ -34,7 +45,8 @@
                     <option value="">All Status</option>
                     <option value="active" @selected($status === 'active')>Active</option>
                     <option value="inactive" @selected($status === 'inactive')>Hidden</option>
-                    <option value="low" @selected($status === 'low')>Low Stock (&le;25)</option>
+                    <option value="out" @selected($status === 'out')>Out of Stock (0)</option>
+                    <option value="low" @selected($status === 'low')>Low Stock (&lt;10)</option>
                 </select>
             </div>
             <div class="sm:col-span-2 flex gap-2">
@@ -73,8 +85,22 @@
                                 </td>
                                 <td class="px-4 py-3 text-xs text-zinc-700">{{ $product->category }}</td>
                                 <td class="px-4 py-3 font-medium text-zinc-900">{{ $product->formatted_price }}</td>
-                                <td class="px-4 py-3 text-xs {{ $product->stock_quantity <= 25 ? 'text-amber-700 font-semibold' : 'text-zinc-700' }}">
-                                    {{ $product->stock_quantity }} {{ $product->unit }}
+                                <td class="px-4 py-3 text-xs whitespace-nowrap">
+                                    @if($product->isOutOfStock())
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-red-300 bg-red-50 px-2.5 py-0.5 text-[11px] font-bold text-red-700">
+                                                Out of Stock (0 {{ $product->unit }})
+                                            </span>
+                                            <button type="button" data-modal-open="edit-product-{{ $product->id }}" class="text-[11px] font-semibold text-red-700 underline hover:text-red-900">Restock</button>
+                                        </div>
+                                    @elseif($product->isLowStock())
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-600 animate-ping"></span>
+                                            Warning: {{ $product->stock_quantity }} {{ $product->unit }}
+                                        </span>
+                                    @else
+                                        <span class="text-zinc-700 font-medium">{{ $product->stock_quantity }} {{ $product->unit }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3">
                                     <form method="POST" action="{{ route('admin.products.toggle', $product) }}">

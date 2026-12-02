@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
+    public const LOW_STOCK_THRESHOLD = 10;
+
     protected $table = 'products';
 
     protected $fillable = [
@@ -26,6 +28,42 @@ class Product extends Model
             'stock_quantity' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function scopeOutOfStock($query)
+    {
+        return $query->where('stock_quantity', '<=', 0);
+    }
+
+    public function scopeLowStock($query)
+    {
+        return $query->where('stock_quantity', '>', 0)
+            ->where('stock_quantity', '<', self::LOW_STOCK_THRESHOLD);
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return (int) $this->stock_quantity <= 0;
+    }
+
+    public function isLowStock(): bool
+    {
+        $qty = (int) $this->stock_quantity;
+
+        return $qty > 0 && $qty < self::LOW_STOCK_THRESHOLD;
+    }
+
+    public function stockStatus(): string
+    {
+        if ($this->isOutOfStock()) {
+            return 'out';
+        }
+
+        if ($this->isLowStock()) {
+            return 'low';
+        }
+
+        return 'ok';
     }
 
     public function getFormattedPriceAttribute(): string
